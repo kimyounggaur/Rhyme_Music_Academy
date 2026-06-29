@@ -386,6 +386,154 @@
     .favorite-btn.is-active,
     .action-btn.is-active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .favorite-btn--card { position: absolute; top: 8px; right: 8px; width: 38px; height: 38px; min-height: 38px; font-size: 18px; }
+    .compare-btn--card { position: absolute; top: 8px; left: 8px; width: 38px; height: 38px; min-height: 38px; font-size: 17px; }
+
+    .compare-panel {
+      margin: 0 0 var(--sp-4);
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+    }
+
+    .compare-panel__head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      margin-bottom: var(--sp-3);
+    }
+
+    .compare-panel__head h3 { font-size: var(--fs-h3); line-height: 1.3; }
+    .compare-panel__count { color: var(--text-muted); font-size: var(--fs-caption); font-weight: 800; }
+    .compare-panel__names {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-3);
+    }
+
+    .compare-pill {
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px;
+      border: 1px solid var(--accent);
+      border-radius: var(--r-full);
+      background: var(--surface);
+      color: var(--text);
+      font-size: var(--fs-caption);
+      font-weight: 800;
+    }
+
+    .compare-panel__actions { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-2); }
+    .compare-link,
+    .compare-clear {
+      min-height: 44px;
+      border-radius: var(--r-md);
+      font-weight: 800;
+      font-size: var(--fs-body-sm);
+    }
+
+    .compare-link { background: var(--accent); color: var(--on-accent); }
+    .compare-clear {
+      padding: 0 12px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      background: var(--surface);
+    }
+
+    .compare-page { display: grid; gap: var(--sp-4); }
+    .compare-hero {
+      padding: var(--sp-4) 0 var(--sp-2);
+      display: grid;
+      gap: var(--sp-2);
+    }
+
+    .compare-hero h2 { font-size: var(--fs-h1); line-height: 1.3; letter-spacing: 0; }
+    .compare-hero p { color: var(--text-muted); font-size: var(--fs-body-sm); }
+    .compare-list { display: grid; gap: var(--sp-3); }
+    .compare-card {
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--item-accent, var(--accent));
+      border-radius: var(--r-md);
+      background: var(--surface);
+      overflow: hidden;
+      box-shadow: var(--shadow-1);
+    }
+
+    .compare-card__top {
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      align-items: center;
+      gap: var(--sp-2);
+      padding: var(--sp-3);
+      background: var(--item-soft, var(--surface-alt));
+    }
+
+    .compare-card__top img,
+    .compare-card__top .icon-fallback {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      border-radius: var(--r-md);
+      background: var(--surface);
+    }
+
+    .compare-card__title { font-weight: 900; }
+    .compare-card__subtitle {
+      margin-top: 2px;
+      color: var(--text-muted);
+      font-size: var(--fs-caption);
+      line-height: 1.4;
+    }
+
+    .compare-remove {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--r-full);
+      color: var(--item-accent, var(--accent));
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .compare-facts { display: grid; }
+    .compare-fact {
+      display: grid;
+      grid-template-columns: 78px 1fr;
+      gap: var(--sp-2);
+      padding: 10px var(--sp-3);
+      border-top: 1px solid var(--border);
+      font-size: var(--fs-body-sm);
+      line-height: 1.55;
+    }
+
+    .compare-fact dt { color: var(--text-muted); font-weight: 800; }
+    .compare-fact dd { min-width: 0; }
+    .compare-card__actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--sp-2);
+      padding: var(--sp-3);
+      border-top: 1px solid var(--border);
+    }
+
+    .compare-card__actions button,
+    .compare-card__actions a {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--r-md);
+      font-size: var(--fs-body-sm);
+      font-weight: 800;
+    }
+
+    .compare-card__actions button { background: var(--accent); color: var(--on-accent); }
+    .compare-card__actions a { border: 1px solid var(--border-strong); color: var(--text); }
     .toast {
       position: fixed;
       left: 50%;
@@ -909,6 +1057,8 @@
     const toast = document.getElementById("toast");
     const FAVORITES_KEY = "lime:favs";
     const REMINDERS_KEY = "lime:reminders";
+    const COMPARE_KEY = "lime:compare";
+    const COMPARE_LIMIT = 3;
     let toastTimer = 0;
     const homeState = { query: "", filter: "all" };
 
@@ -967,6 +1117,63 @@
       syncFavoriteButtons();
       haptic(favs.includes(id) ? "LIGHT" : "MEDIUM");
       if (isHomeRoute()) renderHome();
+    }
+
+    function readCompare() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(COMPARE_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed.filter((id) => getInstrument(id)).slice(0, COMPARE_LIMIT) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writeCompare(ids) {
+      localStorage.setItem(COMPARE_KEY, JSON.stringify([...new Set(ids)].filter((id) => getInstrument(id)).slice(0, COMPARE_LIMIT)));
+    }
+
+    function isCompared(id) {
+      return readCompare().includes(id);
+    }
+
+    function setCompareState(button, active) {
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+
+    function syncCompareButtons() {
+      document.querySelectorAll("[data-compare-id]").forEach((button) => {
+        setCompareState(button, isCompared(button.dataset.compareId));
+      });
+    }
+
+    function refreshCompareViews() {
+      syncCompareButtons();
+      if (isHomeRoute()) renderHome();
+      else if (isCompareRoute()) renderCompare();
+    }
+
+    function toggleCompare(id) {
+      const it = getInstrument(id);
+      if (!it) return;
+      const compared = readCompare();
+      const exists = compared.includes(id);
+      if (!exists && compared.length >= COMPARE_LIMIT) {
+        showToast(`비교함은 ${COMPARE_LIMIT}개까지 담을 수 있어요.`);
+        haptic("LIGHT");
+        return;
+      }
+      writeCompare(exists ? compared.filter((item) => item !== id) : [...compared, id]);
+      showToast(exists ? `${it.name}을 비교함에서 뺐어요.` : `${it.name}을 비교함에 담았어요.`);
+      haptic(exists ? "LIGHT" : "MEDIUM");
+      refreshCompareViews();
+    }
+
+    function clearCompare() {
+      writeCompare([]);
+      showToast("비교함을 비웠어요.");
+      haptic("LIGHT");
+      refreshCompareViews();
     }
 
     function readReminders() {
@@ -1276,6 +1483,10 @@
       return parseHash().length === 0;
     }
 
+    function isCompareRoute() {
+      return parseHash()[0] === "compare";
+    }
+
     function escHtml(value) {
       return String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;",
@@ -1335,6 +1546,30 @@
         </section>`;
     }
 
+    function firstTuitionLabel(it) {
+      const first = it.tuition?.[0];
+      return first ? `${first.course} · ${first.sessions} · ${first.price}` : "상담 시 안내";
+    }
+
+    function buildComparePanel() {
+      const items = readCompare().map((id) => getInstrument(id)).filter(Boolean);
+      if (!items.length) return "";
+      return `
+        <section class="compare-panel" aria-label="비교함">
+          <div class="compare-panel__head">
+            <h3>비교함</h3>
+            <span class="compare-panel__count">${items.length}/${COMPARE_LIMIT}</span>
+          </div>
+          <div class="compare-panel__names">
+            ${items.map((it) => `<span class="compare-pill">${escHtml(it.name)}</span>`).join("")}
+          </div>
+          <div class="compare-panel__actions">
+            <button class="compare-link" type="button" data-open-compare>비교하기</button>
+            <button class="compare-clear" type="button" data-compare-clear>비우기</button>
+          </div>
+        </section>`;
+    }
+
     function renderHome() {
       resetAccent();
       appbarTitle.textContent = "라임 뮤직아카데미";
@@ -1351,6 +1586,8 @@
             <span class="card__name">${it.name}</span>
             <span class="card__tagline">${it.tagline}</span>
           </button>
+          <button class="action-btn compare-btn--card" type="button" data-compare-id="${it.id}"
+                  aria-label="${it.name} 비교함" aria-pressed="false">⇄</button>
           <button class="favorite-btn favorite-btn--card" type="button" data-fav-id="${it.id}"
                   aria-label="${it.name} 즐겨찾기" aria-pressed="false">☆</button>
         </article>`).join("");
@@ -1371,14 +1608,17 @@
               <button class="filter-chip${homeState.filter === "all" ? " is-active" : ""}" type="button" data-filter="all">전체</button>
               <button class="filter-chip${homeState.filter === "favorites" ? " is-active" : ""}" type="button" data-filter="favorites">즐겨찾기</button>
               <button class="filter-chip${homeState.filter === "reminders" ? " is-active" : ""}" type="button" data-filter="reminders">리마인더</button>
+              <button class="filter-chip${homeState.filter === "compare" ? " is-active" : ""}" type="button" data-filter="compare">비교함</button>
             </div>
           </div>
           ${buildSavedPanel()}
+          ${buildComparePanel()}
           <div class="grid" id="instrument-grid">${cards}</div>
           <div class="empty-state" id="instrument-empty" hidden>조건에 맞는 악기가 없습니다.</div>
         </section>`;
 
       syncFavoriteButtons();
+      syncCompareButtons();
       const home = view.querySelector(".home");
       const grid = document.getElementById("instrument-grid");
       const search = document.getElementById("instrument-search");
@@ -1388,6 +1628,7 @@
         const query = homeState.query.trim().toLowerCase();
         const favorites = new Set(readFavorites());
         const reminders = readReminders();
+        const compare = new Set(readCompare());
         let visible = 0;
 
         grid.querySelectorAll(".card").forEach((card) => {
@@ -1397,7 +1638,8 @@
           const matchesFilter =
             homeState.filter === "all" ||
             (homeState.filter === "favorites" && favorites.has(it.id)) ||
-            (homeState.filter === "reminders" && reminders[it.id]);
+            (homeState.filter === "reminders" && reminders[it.id]) ||
+            (homeState.filter === "compare" && compare.has(it.id));
           const show = matchesQuery && matchesFilter;
           card.hidden = !show;
           if (show) visible += 1;
@@ -1421,10 +1663,84 @@
       home.addEventListener("click", (e) => {
         const card = e.target.closest(".card__main, [data-open-id]");
         if (!card) return;
+        e.stopPropagation();
         haptic("LIGHT");
         location.hash = `#/instrument/${card.dataset.id || card.dataset.openId}`;
       });
       applyHomeFilter();
+    }
+
+    function renderCompare() {
+      resetAccent();
+      appbarTitle.textContent = "악기 비교";
+      backBtn.hidden = false;
+
+      const items = readCompare().map((id) => getInstrument(id)).filter(Boolean);
+      if (!items.length) {
+        view.innerHTML = `
+          <section class="compare-page">
+            <div class="compare-hero">
+              <h2>악기 비교</h2>
+              <p>비교함이 비어 있습니다.</p>
+            </div>
+            <div class="empty-state">비교할 악기가 없습니다.</div>
+            <button class="compare-link" type="button" data-go-home>홈으로</button>
+          </section>`;
+        return;
+      }
+
+      const compareBody = [
+        "비교한 악기 상담을 문의합니다.",
+        "",
+        ...items.map((it, index) => `${index + 1}. ${it.name} - ${it.schedule} / ${firstTuitionLabel(it)}`),
+        "",
+        "희망 상담 시간:",
+        "연락처:"
+      ].join("\n");
+      const compareCta = ctaHref("악기 비교 상담 문의", compareBody);
+
+      const cards = items.map((it) => {
+        const itemCta = ctaHref(`${it.name} 수강 문의`, `${it.name} 수강 상담을 문의합니다.\n희망 상담 시간:\n연락처:`);
+        return `
+          <article class="compare-card" style="--item-accent:${it.accent}; --item-soft:${it.accentSoft};">
+            <div class="compare-card__top">
+              <img src="${it.subjectIcon}" alt="${it.name} 아이콘" width="48" height="48" loading="lazy" decoding="async"
+                   onerror="this.onerror=null;this.replaceWith(makeFallback('${it.fallbackEmoji}','${it.accent}'));">
+              <div>
+                <div class="compare-card__title">${escHtml(it.name)}</div>
+                <div class="compare-card__subtitle">${escHtml(it.tagline)}</div>
+              </div>
+              <button class="compare-remove" type="button" data-compare-id="${it.id}" aria-label="${it.name} 비교함에서 제거" aria-pressed="true">×</button>
+            </div>
+            <dl class="compare-facts">
+              <div class="compare-fact"><dt>일정</dt><dd>${escHtml(it.schedule)}</dd></div>
+              <div class="compare-fact"><dt>정원</dt><dd>${escHtml(it.capacity)}</dd></div>
+              <div class="compare-fact"><dt>수강료</dt><dd>${escHtml(firstTuitionLabel(it))}</dd></div>
+              <div class="compare-fact"><dt>추천</dt><dd>${escHtml(it.recommendedFor.slice(0, 2).join(" / "))}</dd></div>
+              <div class="compare-fact"><dt>과정</dt><dd>${escHtml(it.curriculum.map((c) => `${c.level} ${c.duration}`).join(" / "))}</dd></div>
+            </dl>
+            <div class="compare-card__actions">
+              <button type="button" data-open-id="${it.id}">상세보기</button>
+              ${itemCta ? `<a ${ctaAttrs(itemCta)}>상담</a>` : ""}
+            </div>
+          </article>`;
+      }).join("");
+
+      view.innerHTML = `
+        <section class="compare-page">
+          <div class="compare-hero">
+            <h2>악기 비교</h2>
+            <p>${items.length}개 악기를 비교 중입니다.</p>
+          </div>
+          <div class="compare-list">${cards}</div>
+          <div class="compare-panel__actions">
+            <button class="compare-link" type="button" data-go-home>악기 더 보기</button>
+            <button class="compare-clear" type="button" data-compare-clear>비우기</button>
+          </div>
+          ${compareCta ? `<div class="cta-bar"><a class="btn--primary" ${ctaAttrs(compareCta)}>비교한 악기 상담 신청하기</a></div>` : ""}
+        </section>`;
+
+      syncCompareButtons();
     }
 
     function renderInstrument(id) {
@@ -1451,6 +1767,8 @@
             <div class="detail-actions">
               <button class="favorite-btn favorite-btn--detail" type="button" data-fav-id="${it.id}"
                       aria-label="${it.name} 즐겨찾기" aria-pressed="false">☆</button>
+              <button class="action-btn" type="button" data-compare-id="${it.id}"
+                      aria-label="${it.name} 비교함" aria-pressed="false">⇄</button>
               <button class="action-btn" type="button" data-reminder-id="${it.id}"
                       aria-label="${it.name} 상담 리마인더" aria-pressed="false">⏰</button>
               <button class="action-btn" type="button" data-share-id="${it.id}" aria-label="${it.name} 공유">↗</button>
@@ -1461,6 +1779,7 @@
 
       renderSections(it);
       syncFavoriteButtons();
+      syncCompareButtons();
       syncReminderButtons();
     }
 
@@ -1572,7 +1891,7 @@
         <button class="tab ${i === 0 ? "is-active" : ""}" type="button" data-target="${tab[0]}">${tab[1]}</button>`).join("");
       const cta = ctaHref();
       const ctaHtml = cta
-        ? `<div class="cta-bar"><a class="btn--primary" href="${cta.href}" ${cta.ext ? 'target="_blank" rel="noopener noreferrer"' : ""}>상담 신청하기</a></div>`
+        ? `<div class="cta-bar"><a class="btn--primary" ${ctaAttrs(cta)}>상담 신청하기</a></div>`
         : "";
 
       root.innerHTML = `
@@ -1606,12 +1925,19 @@
       });
     }
 
-    function ctaHref() {
+    function ctaHref(subject = "수강 문의", body = "") {
       if (ACADEMY.applyUrl) return { href: ACADEMY.applyUrl, ext: true };
       if (ACADEMY.applyMailto) {
-        return { href: `mailto:${ACADEMY.applyMailto}?subject=${encodeURIComponent("수강 문의")}`, ext: false };
+        const query = new URLSearchParams({ subject });
+        if (body) query.set("body", body);
+        return { href: `mailto:${ACADEMY.applyMailto}?${query.toString()}`, ext: false };
       }
       return null;
+    }
+
+    function ctaAttrs(cta) {
+      if (!cta) return "";
+      return `href="${escHtml(cta.href)}" ${cta.ext ? 'target="_blank" rel="noopener noreferrer"' : ""}`;
     }
 
     function renderFooter() {
@@ -1653,6 +1979,7 @@
     function router() {
       const [route, param] = parseHash();
       if (!route) renderHome();
+      else if (route === "compare") renderCompare();
       else if (route === "instrument" && getInstrument(param)) renderInstrument(param);
       else {
         location.replace("#/");
@@ -1664,13 +1991,25 @@
 
     view.addEventListener("click", (e) => {
       const favorite = e.target.closest("[data-fav-id]");
+      const compare = e.target.closest("[data-compare-id]");
       const reminder = e.target.closest("[data-reminder-id]");
       const share = e.target.closest("[data-share-id]");
+      const openCompare = e.target.closest("[data-open-compare]");
+      const clearCompareButton = e.target.closest("[data-compare-clear]");
+      const goHome = e.target.closest("[data-go-home]");
+      const open = e.target.closest("[data-open-id]");
 
       if (favorite) {
         e.preventDefault();
         e.stopPropagation();
         toggleFavorite(favorite.dataset.favId);
+        return;
+      }
+
+      if (compare) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleCompare(compare.dataset.compareId);
         return;
       }
 
@@ -1684,6 +2023,31 @@
       if (share) {
         const it = getInstrument(share.dataset.shareId);
         if (it) shareInstrument(it);
+        return;
+      }
+
+      if (openCompare) {
+        e.preventDefault();
+        location.hash = "#/compare";
+        return;
+      }
+
+      if (clearCompareButton) {
+        e.preventDefault();
+        clearCompare();
+        return;
+      }
+
+      if (goHome) {
+        e.preventDefault();
+        location.hash = "#/";
+        return;
+      }
+
+      if (open && !e.target.closest(".home")) {
+        e.preventDefault();
+        haptic("LIGHT");
+        location.hash = `#/instrument/${open.dataset.openId}`;
       }
     });
 
