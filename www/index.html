@@ -534,6 +534,108 @@
 
     .compare-card__actions button { background: var(--accent); color: var(--on-accent); }
     .compare-card__actions a { border: 1px solid var(--border-strong); color: var(--text); }
+
+    .consult-panel {
+      margin: 0 0 var(--sp-4);
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: var(--sp-3);
+    }
+
+    .consult-panel__title { font-size: var(--fs-h3); line-height: 1.3; }
+    .consult-panel__meta { color: var(--text-muted); font-size: var(--fs-body-sm); line-height: 1.6; }
+    .consult-page { display: grid; gap: var(--sp-4); }
+    .consult-hero {
+      padding: var(--sp-4) 0 var(--sp-2);
+      display: grid;
+      gap: var(--sp-2);
+    }
+
+    .consult-hero h2 { font-size: var(--fs-h1); line-height: 1.3; letter-spacing: 0; }
+    .consult-hero p { color: var(--text-muted); font-size: var(--fs-body-sm); }
+    .consult-form { display: grid; gap: var(--sp-4); }
+    .consult-field {
+      display: grid;
+      gap: var(--sp-2);
+    }
+
+    .consult-field label,
+    .consult-field legend {
+      font-weight: 900;
+      font-size: var(--fs-body-sm);
+    }
+
+    .consult-field input,
+    .consult-field select,
+    .consult-field textarea {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface);
+      padding: 10px 12px;
+      font: inherit;
+      font-size: var(--fs-body-sm);
+      color: var(--text);
+      outline: 0;
+    }
+
+    .consult-field textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    .consult-choice-grid { display: grid; gap: var(--sp-2); }
+    .consult-choice {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: var(--sp-2);
+      align-items: start;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface);
+    }
+
+    .consult-choice input {
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+    }
+
+    .consult-choice__name { display: block; font-weight: 900; }
+    .consult-choice__meta {
+      display: block;
+      margin-top: 2px;
+      color: var(--text-muted);
+      font-size: var(--fs-caption);
+      line-height: 1.45;
+    }
+
+    .consult-summary {
+      padding: var(--sp-3);
+      border-radius: var(--r-md);
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: var(--fs-body-sm);
+      line-height: 1.7;
+    }
+
+    .consult-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--sp-2);
+    }
+
+    .consult-actions .btn--primary,
+    .consult-actions .compare-clear { width: 100%; }
+    .consult-note { color: var(--text-muted); font-size: var(--fs-caption); line-height: 1.6; }
     .toast {
       position: fixed;
       left: 50%;
@@ -1058,8 +1160,10 @@
     const FAVORITES_KEY = "lime:favs";
     const REMINDERS_KEY = "lime:reminders";
     const COMPARE_KEY = "lime:compare";
+    const CONSULT_KEY = "lime:consult-draft";
     const COMPARE_LIMIT = 3;
     let toastTimer = 0;
+    let skipConsultSeedOnce = false;
     const homeState = { query: "", filter: "all" };
 
     function capacitorPlugins() {
@@ -1174,6 +1278,98 @@
       showToast("비교함을 비웠어요.");
       haptic("LIGHT");
       refreshCompareViews();
+    }
+
+    function emptyConsultDraft(ids = []) {
+      return {
+        instrumentIds: ids.filter((id) => getInstrument(id)).slice(0, COMPARE_LIMIT),
+        level: "",
+        preferredTime: "",
+        contact: "",
+        memo: ""
+      };
+    }
+
+    function normalizeConsultDraft(value) {
+      const draft = value && typeof value === "object" ? value : {};
+      return {
+        instrumentIds: Array.isArray(draft.instrumentIds)
+          ? draft.instrumentIds.filter((id) => getInstrument(id)).slice(0, COMPARE_LIMIT)
+          : [],
+        level: String(draft.level || ""),
+        preferredTime: String(draft.preferredTime || ""),
+        contact: String(draft.contact || ""),
+        memo: String(draft.memo || "")
+      };
+    }
+
+    function readConsultDraft() {
+      try {
+        return normalizeConsultDraft(JSON.parse(localStorage.getItem(CONSULT_KEY) || "{}"));
+      } catch {
+        return emptyConsultDraft();
+      }
+    }
+
+    function writeConsultDraft(draft) {
+      localStorage.setItem(CONSULT_KEY, JSON.stringify(normalizeConsultDraft(draft)));
+    }
+
+    function clearConsultDraft() {
+      localStorage.removeItem(CONSULT_KEY);
+      skipConsultSeedOnce = true;
+      showToast("상담 초안을 비웠어요.");
+      haptic("LIGHT");
+      if (isHomeRoute()) renderHome();
+      else if (isConsultRoute()) {
+        if (parseHash()[1]) location.hash = "#/consult";
+        else renderConsult();
+      }
+    }
+
+    function consultSeedIds(seedId = "") {
+      if (getInstrument(seedId)) return [seedId];
+      const compared = readCompare();
+      if (compared.length) return compared;
+      const favs = readFavorites();
+      return favs.length ? favs.slice(0, COMPARE_LIMIT) : [];
+    }
+
+    function prepareConsultDraft(seedId = "") {
+      const draft = readConsultDraft();
+      const seeds = consultSeedIds(seedId);
+      const ids = seedId
+        ? [...new Set([...seeds, ...draft.instrumentIds])].slice(0, COMPARE_LIMIT)
+        : (draft.instrumentIds.length ? draft.instrumentIds : seeds);
+      const next = { ...draft, instrumentIds: ids };
+      writeConsultDraft(next);
+      return next;
+    }
+
+    function consultInstrumentNames(draft) {
+      return draft.instrumentIds.map((id) => getInstrument(id)?.name).filter(Boolean);
+    }
+
+    function consultSummaryText(draft) {
+      const names = consultInstrumentNames(draft);
+      if (names.length) return `${names.join(", ")} 상담 초안`;
+      return "관심 악기를 선택해 상담 초안을 만들 수 있어요.";
+    }
+
+    function buildConsultBody(draft) {
+      const names = consultInstrumentNames(draft);
+      const lines = [
+        "라임 뮤직아카데미 수강 상담을 문의합니다.",
+        "",
+        `관심 악기: ${names.length ? names.join(", ") : "미선택"}`,
+        `현재 수준: ${draft.level || "미작성"}`,
+        `희망 상담/수업 시간: ${draft.preferredTime || "미작성"}`,
+        `연락처: ${draft.contact || "미작성"}`,
+        "",
+        "문의 내용:",
+        draft.memo || "미작성"
+      ];
+      return lines.join("\n");
     }
 
     function readReminders() {
@@ -1487,6 +1683,10 @@
       return parseHash()[0] === "compare";
     }
 
+    function isConsultRoute() {
+      return parseHash()[0] === "consult";
+    }
+
     function escHtml(value) {
       return String(value).replace(/[&<>"']/g, (char) => ({
         "&": "&amp;",
@@ -1570,6 +1770,25 @@
         </section>`;
     }
 
+    function buildConsultPanel() {
+      const draft = readConsultDraft();
+      const compared = readCompare();
+      const names = consultInstrumentNames(draft);
+      const meta = names.length
+        ? `${names.join(", ")} 상담 초안이 저장되어 있어요.`
+        : compared.length
+          ? `비교함의 ${compared.length}개 악기로 상담을 준비할 수 있어요.`
+          : "관심 악기, 현재 수준, 희망 시간, 연락처를 한 번에 정리해요.";
+      return `
+        <section class="consult-panel" aria-label="상담 플래너">
+          <div>
+            <h3 class="consult-panel__title">상담 플래너</h3>
+            <p class="consult-panel__meta">${escHtml(meta)}</p>
+          </div>
+          <button class="compare-link" type="button" data-open-consult>상담 준비하기</button>
+        </section>`;
+    }
+
     function renderHome() {
       resetAccent();
       appbarTitle.textContent = "라임 뮤직아카데미";
@@ -1613,6 +1832,7 @@
           </div>
           ${buildSavedPanel()}
           ${buildComparePanel()}
+          ${buildConsultPanel()}
           <div class="grid" id="instrument-grid">${cards}</div>
           <div class="empty-state" id="instrument-empty" hidden>조건에 맞는 악기가 없습니다.</div>
         </section>`;
@@ -1721,7 +1941,7 @@
             </dl>
             <div class="compare-card__actions">
               <button type="button" data-open-id="${it.id}">상세보기</button>
-              ${itemCta ? `<a ${ctaAttrs(itemCta)}>상담</a>` : ""}
+              ${itemCta ? `<button type="button" data-open-consult-id="${it.id}">상담</button>` : ""}
             </div>
           </article>`;
       }).join("");
@@ -1737,10 +1957,128 @@
             <button class="compare-link" type="button" data-go-home>악기 더 보기</button>
             <button class="compare-clear" type="button" data-compare-clear>비우기</button>
           </div>
-          ${compareCta ? `<div class="cta-bar"><a class="btn--primary" ${ctaAttrs(compareCta)}>비교한 악기 상담 신청하기</a></div>` : ""}
+          ${compareCta ? `<div class="cta-bar"><button class="btn--primary" type="button" data-open-consult>비교한 악기 상담 준비하기</button></div>` : ""}
         </section>`;
 
       syncCompareButtons();
+    }
+
+    function renderConsult(seedId = "") {
+      resetAccent();
+      appbarTitle.textContent = "상담 플래너";
+      backBtn.hidden = false;
+
+      const draft = skipConsultSeedOnce ? emptyConsultDraft() : prepareConsultDraft(seedId);
+      skipConsultSeedOnce = false;
+      const levelOptions = [
+        ["", "선택 안 함"],
+        ["처음 배워요", "처음 배워요"],
+        ["예전에 배운 적 있어요", "예전에 배운 적 있어요"],
+        ["기초 곡은 연주해요", "기초 곡은 연주해요"],
+        ["무대/합주를 준비해요", "무대/합주를 준비해요"]
+      ];
+      const timeOptions = [
+        ["", "선택 안 함"],
+        ["평일 오전", "평일 오전"],
+        ["평일 오후", "평일 오후"],
+        ["평일 저녁", "평일 저녁"],
+        ["주말 오전", "주말 오전"],
+        ["주말 오후", "주말 오후"]
+      ];
+      const choices = INSTRUMENTS.map((it) => `
+        <label class="consult-choice">
+          <input type="checkbox" name="instrument" value="${it.id}" ${draft.instrumentIds.includes(it.id) ? "checked" : ""}>
+          <span>
+            <span class="consult-choice__name">${escHtml(it.name)}</span>
+            <span class="consult-choice__meta">${escHtml(firstTuitionLabel(it))}</span>
+          </span>
+        </label>`).join("");
+
+      view.innerHTML = `
+        <section class="consult-page">
+          <div class="consult-hero">
+            <h2>상담 플래너</h2>
+            <p>관심 악기와 수업 가능 시간을 정리해 상담 메일을 바로 보낼 수 있어요.</p>
+          </div>
+          <form class="consult-form" id="consult-form">
+            <fieldset class="consult-field">
+              <legend>관심 악기</legend>
+              <div class="consult-choice-grid">${choices}</div>
+            </fieldset>
+            <div class="consult-field">
+              <label for="consult-level">현재 수준</label>
+              <select id="consult-level" name="level">
+                ${levelOptions.map(([value, label]) => `<option value="${escHtml(value)}" ${draft.level === value ? "selected" : ""}>${escHtml(label)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="consult-field">
+              <label for="consult-time">희망 상담/수업 시간</label>
+              <select id="consult-time" name="preferredTime">
+                ${timeOptions.map(([value, label]) => `<option value="${escHtml(value)}" ${draft.preferredTime === value ? "selected" : ""}>${escHtml(label)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="consult-field">
+              <label for="consult-contact">연락처</label>
+              <input id="consult-contact" name="contact" type="text" autocomplete="tel" value="${escHtml(draft.contact)}" placeholder="전화번호 또는 이메일">
+            </div>
+            <div class="consult-field">
+              <label for="consult-memo">문의 내용</label>
+              <textarea id="consult-memo" name="memo" placeholder="배우고 싶은 이유, 가능한 요일, 궁금한 점을 적어주세요.">${escHtml(draft.memo)}</textarea>
+            </div>
+            <div class="consult-summary" id="consult-summary">${escHtml(consultSummaryText(draft))}</div>
+            <div class="consult-actions">
+              <button class="compare-clear" type="button" data-consult-save>초안 저장</button>
+              <button class="btn--primary" type="button" data-consult-send>메일 작성</button>
+            </div>
+            <button class="compare-clear" type="button" data-consult-clear>초안 비우기</button>
+            <p class="consult-note">입력 내용은 이 기기 안에만 저장됩니다. 서버 회원가입이나 원격 저장은 사용하지 않습니다.</p>
+          </form>
+        </section>`;
+
+      const form = document.getElementById("consult-form");
+      const summary = document.getElementById("consult-summary");
+
+      function collectDraft() {
+        const ids = Array.from(form.querySelectorAll('input[name="instrument"]:checked')).map((input) => input.value);
+        return normalizeConsultDraft({
+          instrumentIds: ids,
+          level: form.elements.level.value,
+          preferredTime: form.elements.preferredTime.value,
+          contact: form.elements.contact.value.trim(),
+          memo: form.elements.memo.value.trim()
+        });
+      }
+
+      function saveDraft(showSaved = false) {
+        const next = collectDraft();
+        writeConsultDraft(next);
+        summary.textContent = consultSummaryText(next);
+        if (showSaved) {
+          showToast("상담 초안을 저장했어요.");
+          haptic("LIGHT");
+        }
+        return next;
+      }
+
+      form.addEventListener("change", () => saveDraft(false));
+      form.addEventListener("input", () => saveDraft(false));
+      form.querySelector("[data-consult-save]").addEventListener("click", () => saveDraft(true));
+      form.querySelector("[data-consult-clear]").addEventListener("click", clearConsultDraft);
+      form.querySelector("[data-consult-send]").addEventListener("click", () => {
+        const next = saveDraft(false);
+        if (!next.instrumentIds.length) {
+          showToast("관심 악기를 하나 이상 선택해 주세요.");
+          haptic("LIGHT");
+          return;
+        }
+        const cta = ctaHref("라임뮤직아카데미 상담 신청", buildConsultBody(next));
+        if (!cta) {
+          showToast("상담 메일 주소가 설정되어 있지 않아요.");
+          return;
+        }
+        haptic("MEDIUM");
+        location.href = cta.href;
+      });
     }
 
     function renderInstrument(id) {
@@ -1891,7 +2229,7 @@
         <button class="tab ${i === 0 ? "is-active" : ""}" type="button" data-target="${tab[0]}">${tab[1]}</button>`).join("");
       const cta = ctaHref();
       const ctaHtml = cta
-        ? `<div class="cta-bar"><a class="btn--primary" ${ctaAttrs(cta)}>상담 신청하기</a></div>`
+        ? `<div class="cta-bar"><button class="btn--primary" type="button" data-open-consult-id="${it.id}">상담 신청하기</button></div>`
         : "";
 
       root.innerHTML = `
@@ -1935,11 +2273,6 @@
       return null;
     }
 
-    function ctaAttrs(cta) {
-      if (!cta) return "";
-      return `href="${escHtml(cta.href)}" ${cta.ext ? 'target="_blank" rel="noopener noreferrer"' : ""}`;
-    }
-
     function renderFooter() {
       const tel = ACADEMY.phone.replace(/[^0-9+]/g, "");
       const sns = ACADEMY.sns.filter((s) => s.url).map((s) => `
@@ -1980,6 +2313,7 @@
       const [route, param] = parseHash();
       if (!route) renderHome();
       else if (route === "compare") renderCompare();
+      else if (route === "consult") renderConsult(param);
       else if (route === "instrument" && getInstrument(param)) renderInstrument(param);
       else {
         location.replace("#/");
@@ -1995,6 +2329,8 @@
       const reminder = e.target.closest("[data-reminder-id]");
       const share = e.target.closest("[data-share-id]");
       const openCompare = e.target.closest("[data-open-compare]");
+      const openConsult = e.target.closest("[data-open-consult]");
+      const openConsultId = e.target.closest("[data-open-consult-id]");
       const clearCompareButton = e.target.closest("[data-compare-clear]");
       const goHome = e.target.closest("[data-go-home]");
       const open = e.target.closest("[data-open-id]");
@@ -2029,6 +2365,18 @@
       if (openCompare) {
         e.preventDefault();
         location.hash = "#/compare";
+        return;
+      }
+
+      if (openConsultId) {
+        e.preventDefault();
+        location.hash = `#/consult/${openConsultId.dataset.openConsultId}`;
+        return;
+      }
+
+      if (openConsult) {
+        e.preventDefault();
+        location.hash = "#/consult";
         return;
       }
 
