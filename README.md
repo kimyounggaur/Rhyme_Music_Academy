@@ -1,0 +1,64 @@
+# 라임 뮤직아카데미
+
+단일 `index.html` 모바일 웹앱을 Capacitor로 감싼 iOS/Android 네이티브 앱입니다. 웹 레이어는 `www/`에 있고, Vercel 정적 배포도 같은 폴더를 사용합니다.
+
+## 실행
+
+```bash
+npm install
+npm run serve
+npm run build
+npm run cap:sync
+```
+
+- 로컬 웹 확인: `http://localhost:5173/#/`
+- Capacitor 앱 ID: `com.limemusic.academy`
+- Capacitor 앱명: `라임뮤직아카데미`
+- Vercel 출력 폴더: `www`
+
+## 네이티브 빌드
+
+Android 빌드에는 Android Studio, Java/JDK, Android SDK가 필요합니다.
+
+```bash
+npm run cap:android
+```
+
+iOS 빌드는 macOS와 Xcode가 필요합니다.
+
+```bash
+npm run cap:ios
+```
+
+## 오디오
+
+실제 음원은 `www/assets/audio/`에 넣습니다. 없는 음원을 코드로 합성하지 않습니다.
+
+```js
+sampleAudio: "assets/audio/ocarina-sample.mp3",
+notes: [
+  { label: "도", src: "assets/audio/ocarina/c5.mp3" }
+]
+```
+
+`sampleAudio`가 비어 있으면 샘플 버튼은 렌더링되지 않고, `notes`에 실제 `src`가 없으면 미니 연주 버튼도 렌더링되지 않습니다.
+
+## OTA 기준
+
+OTA 플러그인은 Capgo `@capgo/capacitor-updater`를 사용합니다. 현재 기본 정책은 백그라운드 갱신(`atBackground`)과 `notifyAppReady()` 기반 자동 롤백입니다.
+
+| 변경 항목 | 처리 | 이유 |
+| --- | --- | --- |
+| `INSTRUMENTS`/`ACADEMY` 데이터, 수강료, 강사, FAQ | OTA 가능 | `www/` 웹 레이어 |
+| CSS, 화면 문구, `--accent` 색상 | OTA 가능 | `www/` 웹 레이어 |
+| `www/assets/` 이미지/오디오 추가 또는 교체 | OTA 가능 | 번들 웹 자산 |
+| 즐겨찾기, 공유, 햅틱 JS 로직 수정 | OTA 가능 | `www/` 웹 레이어 |
+| Capacitor 플러그인 추가/삭제 | 스토어 재제출 | 네이티브 바이너리 변경 |
+| Android/iOS 권한, AppDelegate, 아이콘, 스플래시 | 스토어 재제출 | 네이티브 프로젝트 변경 |
+| 앱 ID, 앱명, 번들 버전 변경 | 스토어 재제출 | 스토어 메타/바이너리 변경 |
+
+한 줄 기준: `www/` 폴더 안 파일만 바뀌었으면 OTA, 그 밖의 네이티브 파일이 바뀌었으면 스토어 재제출입니다.
+
+## 배포
+
+GitHub `main`에 push되면 연결된 Vercel 프로젝트가 자동 배포합니다. `vercel.json`은 정적 출력 폴더를 `www`로 고정합니다.

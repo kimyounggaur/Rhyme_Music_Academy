@@ -1,0 +1,31 @@
+{
+  "name": "lime-music-academy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "라임뮤직아카데미 - Capacitor 네이티브 앱 (단일 index.html 래핑)",
+  "scripts": {
+    "build": "echo \"no build (static single index.html)\"",
+    "serve": "serve www -l 5173",
+    "cap:copy": "cap copy",
+    "cap:sync": "cap sync",
+    "cap:ios": "cap run ios",
+    "cap:android": "cap run android",
+    "cap:doctor": "cap doctor"
+  },
+  "dependencies": {
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/core": "^8.4.1",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/share": "^8.0.1",
+    "@capacitor/splash-screen": "^8.0.1",
+    "@capacitor/status-bar": "^8.0.2",
+    "@capgo/capacitor-updater": "^8.50.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.4.1",
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.4.1",
+    "@capacitor/ios": "^8.4.1",
+    "serve": "^14.2.6"
+  }
+}

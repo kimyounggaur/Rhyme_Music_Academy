@@ -1,5 +1,7 @@
 .playwright-cli/
 node_modules/
+dist/
+build/
 .env
 .env.*
 .DS_Store
@@ -7,3 +9,13 @@ Thumbs.db
 
 .vercel
 .env*
+
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+
+ios/App/build/
+ios/App/Pods/
+ios/Pods/
+ios/DerivedData/

@@ -6,9 +6,42 @@
   <meta name="theme-color" content="#A8D08D" />
   <meta name="description" content="라임 뮤직아카데미 - 오카리나, 리코더, 실용반주, 우쿨렐레, 칼림바, 텅드럼 6개 악기 과정 안내" />
   <title>라임 뮤직아카데미</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icons/icon-192.webp" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.webp" />
   <style>
+    @font-face {
+      font-family: "Pretendard";
+      src: url("assets/fonts/Pretendard-Regular.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Pretendard";
+      src: url("assets/fonts/Pretendard-SemiBold.woff2") format("woff2");
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Pretendard";
+      src: url("assets/fonts/Pretendard-Bold.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Pretendard";
+      src: url("assets/fonts/Pretendard-ExtraBold.woff2") format("woff2");
+      font-weight: 800;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
       --brand: #A8D08D;
       --brand-strong: #7FB069;
@@ -167,7 +200,8 @@
     }
 
     .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
-    .card:active { transform: scale(.97); }
+    .card__main:active { transform: scale(.97); }
+    .card__main { display: block; width: 100%; text-align: center; }
     .card__thumb {
       width: 84px;
       height: 84px;
@@ -207,6 +241,28 @@
     .detail-hero h2 { font-size: var(--fs-h1); line-height: 1.3; font-weight: 800; letter-spacing: 0; }
     .detail-hero .overline { display: block; margin-top: 2px; color: var(--text-muted); }
     .detail-hero p { margin-top: var(--sp-2); color: var(--text-muted); font-size: var(--fs-body); }
+    .detail-actions { display: flex; justify-content: center; gap: var(--sp-2); margin-top: var(--sp-3); }
+    .favorite-btn,
+    .action-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-full);
+      background: rgba(255,255,255,.9);
+      color: var(--accent);
+      font-size: 20px;
+      font-weight: 800;
+      box-shadow: var(--shadow-1);
+      transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+    }
+
+    .favorite-btn:active,
+    .action-btn:active { transform: scale(.95); }
+    .favorite-btn.is-active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .favorite-btn--card { position: absolute; top: 8px; right: 8px; width: 38px; height: 38px; min-height: 38px; font-size: 18px; }
     .detail-badge {
       display: inline-block;
       margin-bottom: var(--sp-2);
@@ -334,6 +390,34 @@
     .faq__item summary::after { content: "+"; float: right; color: var(--accent); font-weight: 800; }
     .faq__item[open] summary::after { content: "-"; }
     .faq__a { padding: 0 0 14px; color: var(--text-muted); font-size: var(--fs-body-sm); line-height: 1.7; }
+    .audio-panel {
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      background: var(--surface-alt);
+      padding: var(--sp-3);
+    }
+
+    .audio-panel__controls,
+    .note-grid { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+    .audio-panel__controls { margin-top: var(--sp-3); }
+    .note-grid { margin-top: var(--sp-2); }
+    .audio-btn,
+    .note-btn {
+      min-height: 44px;
+      border-radius: var(--r-full);
+      padding: 0 14px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: var(--fs-body-sm);
+      font-weight: 700;
+    }
+
+    .audio-btn--ghost,
+    .note-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
 
     .cta-bar {
       position: sticky;
@@ -470,6 +554,8 @@
         accent: "#F2A03D", accentSoft: "#FCEBD6", onAccent: "#3A2A12", fallbackEmoji: "🎵",
         subjectIcon: "assets/subjects/ocarina.png",
         performerImage: "assets/performers/ocarina-performer.png",
+        sampleAudio: "",
+        notes: [],
         tagline: "손바닥 위의 작은 새, 가장 다정한 첫 악기", // [교체]
         description: "흙으로 빚은 도자기 관악기 오카리나는 부드럽고 맑은 음색이 매력입니다. 호흡과 손가락만으로 소리가 나 악보를 몰라도 첫날 한 곡을 불 수 있어요. 휴대가 간편해 어디서든 연주할 수 있습니다.", // [교체]
         recommendedFor: [
@@ -502,6 +588,8 @@
         accent: "#3D3D3B", accentSoft: "#E4E4E1", onAccent: "#FFFFFF", fallbackEmoji: "🎶",
         subjectIcon: "assets/subjects/recorder.png",
         performerImage: "assets/performers/recorder-performer.png",
+        sampleAudio: "",
+        notes: [],
         tagline: "학창시절 그 악기, 이제 제대로 배워볼까요", // [교체]
         description: "리코더는 가장 친숙하면서도 깊이가 있는 관악기입니다. 소프라노부터 알토·테너까지 음역을 넓히면 바로크 명곡부터 가요까지 폭넓게 연주할 수 있어요. 정확한 텅잉과 호흡으로 완전히 다른 소리를 경험하게 됩니다.", // [교체]
         recommendedFor: [
@@ -534,6 +622,8 @@
         accent: "#A8D08D", accentSoft: "#EDF5E3", onAccent: "#23381A", fallbackEmoji: "🎹",
         subjectIcon: "assets/subjects/accompaniment.png",
         performerImage: "assets/performers/accompaniment-performer.png",
+        sampleAudio: "",
+        notes: [],
         tagline: "악보 없이, 코드로 자유롭게 반주하기", // [교체]
         description: "실용반주는 클래식 피아노와 달리 코드(화음)를 기반으로 노래를 반주하는 실전 중심 수업입니다. 좋아하는 가요·찬양·발라드를 직접 반주할 수 있게 되며, 코드 진행과 리듬 패턴을 익혀 어떤 곡이든 응용할 수 있어요.", // [교체]
         recommendedFor: [
@@ -566,6 +656,8 @@
         accent: "#5BC4BF", accentSoft: "#DDF2F1", onAccent: "#0E3A38", fallbackEmoji: "🎸",
         subjectIcon: "assets/subjects/ukulele.png",
         performerImage: "assets/performers/ukulele-performer.jpg",
+        sampleAudio: "",
+        notes: [],
         tagline: "네 줄의 행복, 노래까지 함께하는 작은 기타", // [교체]
         description: "우쿨렐레는 줄이 네 개뿐이라 손가락이 짧아도, 통증 걱정 없이 시작할 수 있는 현악기입니다. 코드 3개면 노래 한 곡을 연주하며 노래까지 함께 즐길 수 있어, 가장 빨리 '완곡'의 기쁨을 느끼는 악기예요.", // [교체]
         recommendedFor: [
@@ -598,6 +690,8 @@
         accent: "#8B7068", accentSoft: "#EBE3E0", onAccent: "#FFFFFF", fallbackEmoji: "🎼",
         subjectIcon: "assets/subjects/kalimba.jpg",
         performerImage: "assets/performers/kalimba-performer.png",
+        sampleAudio: "",
+        notes: [],
         tagline: "엄지로 튕기는 오르골 같은 힐링 사운드", // [교체]
         description: "칼림바는 엄지손가락으로 금속 건반을 튕겨 소리내는 손바닥만 한 악기입니다. 오르골처럼 맑고 영롱한 음색으로 '힐링 악기'로 사랑받아요. 숫자 악보만 따라가면 누구나 첫날부터 연주할 수 있습니다.", // [교체]
         recommendedFor: [
@@ -630,6 +724,8 @@
         accent: "#8B7068", accentSoft: "#E4E1DF", onAccent: "#FFFFFF", fallbackEmoji: "🥁",
         subjectIcon: "assets/subjects/tonguedrum.png",
         performerImage: "assets/performers/tonguedrum-performer.jpg",
+        sampleAudio: "",
+        notes: [],
         tagline: "두드릴수록 차분해지는 명상 타악기", // [교체]
         description: "텅드럼(스틸텅드럼)은 금속 판의 '혀(tongue)'를 손이나 말렛으로 두드려 연주하는 타악기입니다. 깊고 울림 있는 음색으로 명상·요가·정서 안정에 널리 쓰여요. 음이 미리 조율되어 있어 아무 데나 쳐도 어울리는 소리가 납니다.", // [교체]
         recommendedFor: [
@@ -664,6 +760,208 @@
     const appRoot = document.getElementById("app");
     const appbarTitle = document.getElementById("appbar-title");
     const backBtn = document.getElementById("back-btn");
+    const FAVORITES_KEY = "lime:favs";
+
+    function capacitorPlugins() {
+      return window.Capacitor?.Plugins || {};
+    }
+
+    function haptic(style = "LIGHT") {
+      const Haptics = capacitorPlugins().Haptics;
+      if (!Haptics?.impact) return;
+      Haptics.impact({ style }).catch(() => {});
+    }
+
+    function readFavorites() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(FAVORITES_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed.filter((id) => getInstrument(id)) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writeFavorites(ids) {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify([...new Set(ids)]));
+    }
+
+    function isFavorite(id) {
+      return readFavorites().includes(id);
+    }
+
+    function setFavoriteState(button, active) {
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+      button.textContent = active ? "★" : "☆";
+    }
+
+    function syncFavoriteButtons() {
+      document.querySelectorAll("[data-fav-id]").forEach((button) => {
+        setFavoriteState(button, isFavorite(button.dataset.favId));
+      });
+    }
+
+    function toggleFavorite(id) {
+      const favs = readFavorites();
+      const next = favs.includes(id) ? favs.filter((item) => item !== id) : [...favs, id];
+      writeFavorites(next);
+      syncFavoriteButtons();
+      haptic(favs.includes(id) ? "LIGHT" : "MEDIUM");
+    }
+
+    async function shareInstrument(it) {
+      const url = new URL(location.href);
+      url.hash = `#/instrument/${it.id}`;
+      const payload = {
+        title: `${ACADEMY.name} - ${it.name}`,
+        text: `${it.name}: ${it.tagline}`,
+        url: url.href
+      };
+      const Share = capacitorPlugins().Share;
+
+      try {
+        if (Share?.share) await Share.share(payload);
+        else if (navigator.share) await navigator.share(payload);
+        else if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(payload.url);
+        haptic("LIGHT");
+      } catch (error) {
+        if (error?.message !== "Share canceled") console.warn("share failed", error);
+      }
+    }
+
+    const AudioEngine = (() => {
+      let context = null;
+      let unlocked = false;
+      let liveSources = [];
+      const cache = new Map();
+      const inflight = new Map();
+
+      function ensureContext() {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return null;
+        if (!context) context = new AudioContext();
+        return context;
+      }
+
+      async function unlock() {
+        const ctx = ensureContext();
+        if (!ctx) return;
+        if (ctx.state === "suspended") {
+          try { await ctx.resume(); } catch {}
+        }
+        const buffer = ctx.createBuffer(1, 1, 22050);
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        source.start(0);
+        unlocked = true;
+      }
+
+      async function load(src) {
+        if (!src) return null;
+        const ctx = ensureContext();
+        if (!ctx) return null;
+        if (cache.has(src)) return cache.get(src);
+        if (inflight.has(src)) return inflight.get(src);
+
+        const request = fetch(src)
+          .then((res) => {
+            if (!res.ok) throw new Error(`audio fetch failed: ${src}`);
+            return res.arrayBuffer();
+          })
+          .then((buffer) => ctx.decodeAudioData(buffer))
+          .then((decoded) => {
+            cache.set(src, decoded);
+            inflight.delete(src);
+            return decoded;
+          })
+          .catch((error) => {
+            inflight.delete(src);
+            throw error;
+          });
+        inflight.set(src, request);
+        return request;
+      }
+
+      function preload(srcs) {
+        (srcs || []).filter(Boolean).forEach((src) => load(src).catch(() => {}));
+      }
+
+      async function play(src) {
+        if (!src) return false;
+        const ctx = ensureContext();
+        if (!ctx) return false;
+        if (ctx.state === "suspended") {
+          try { await ctx.resume(); } catch {}
+        }
+        const buffer = await load(src);
+        if (!buffer) return false;
+        stopAll();
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        source.start(ctx.currentTime);
+        liveSources.push(source);
+        source.onended = () => {
+          liveSources = liveSources.filter((item) => item !== source);
+        };
+        return true;
+      }
+
+      function stopAll() {
+        liveSources.forEach((source) => {
+          try { source.stop(); } catch {}
+        });
+        liveSources = [];
+      }
+
+      function hasContent(it) {
+        return Boolean(it.sampleAudio || it.notes?.some((note) => noteSrc(note)));
+      }
+
+      return { hasContent, load, preload, play, stopAll, unlock, get isUnlocked() { return unlocked; } };
+    })();
+
+    function noteSrc(note) {
+      if (!note) return "";
+      return typeof note === "object" ? note.src || "" : String(note);
+    }
+
+    function armAudioUnlock() {
+      const handler = () => {
+        AudioEngine.unlock();
+        window.removeEventListener("pointerdown", handler);
+        window.removeEventListener("touchstart", handler);
+        window.removeEventListener("click", handler);
+      };
+      window.addEventListener("pointerdown", handler, { once: true, passive: true });
+      window.addEventListener("touchstart", handler, { once: true, passive: true });
+      window.addEventListener("click", handler, { once: true });
+    }
+
+    function setupNativeBridge() {
+      const { App, StatusBar } = capacitorPlugins();
+      if (App?.addListener) {
+        App.addListener("backButton", () => {
+          const [route] = parseHash();
+          if (!route) App.exitApp?.();
+          else backBtn.click();
+        });
+      }
+
+      StatusBar?.setBackgroundColor?.({ color: "#A8D08D" }).catch(() => {});
+      StatusBar?.setStyle?.({ style: "DARK" }).catch(() => {});
+    }
+
+    function notifyUpdaterReady() {
+      capacitorPlugins().CapacitorUpdater?.notifyAppReady?.().catch(() => {});
+    }
+
+    function registerServiceWorker() {
+      if (!("serviceWorker" in navigator)) return;
+      if (window.Capacitor?.isNativePlatform?.()) return;
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
 
     function makeFallback(emoji, color) {
       const box = document.createElement("div");
@@ -698,16 +996,19 @@
       backBtn.hidden = true;
 
       const cards = INSTRUMENTS.map((it) => `
-        <button class="card" data-id="${it.id}" type="button"
-                style="--card-accent:${it.accent}; --card-soft:${it.accentSoft};">
-          <span class="card__thumb">
-            <img src="${it.subjectIcon}" alt="${it.name} 아이콘" width="56" height="56"
-                 loading="lazy" decoding="async"
-                 onerror="this.onerror=null;this.replaceWith(makeFallback('${it.fallbackEmoji}','${it.accent}'));">
-          </span>
-          <span class="card__name">${it.name}</span>
-          <span class="card__tagline">${it.tagline}</span>
-        </button>`).join("");
+        <article class="card" style="--card-accent:${it.accent}; --card-soft:${it.accentSoft};">
+          <button class="card__main" data-id="${it.id}" type="button" aria-label="${it.name} 상세보기">
+            <span class="card__thumb">
+              <img src="${it.subjectIcon}" alt="${it.name} 아이콘" width="56" height="56"
+                   loading="lazy" decoding="async"
+                   onerror="this.onerror=null;this.replaceWith(makeFallback('${it.fallbackEmoji}','${it.accent}'));">
+            </span>
+            <span class="card__name">${it.name}</span>
+            <span class="card__tagline">${it.tagline}</span>
+          </button>
+          <button class="favorite-btn favorite-btn--card" type="button" data-fav-id="${it.id}"
+                  aria-label="${it.name} 즐겨찾기" aria-pressed="false">☆</button>
+        </article>`).join("");
 
       view.innerHTML = `
         <section class="home">
@@ -719,9 +1020,11 @@
           <div class="grid" id="instrument-grid">${cards}</div>
         </section>`;
 
+      syncFavoriteButtons();
       document.getElementById("instrument-grid").addEventListener("click", (e) => {
-        const card = e.target.closest(".card");
+        const card = e.target.closest(".card__main");
         if (!card) return;
+        haptic("LIGHT");
         location.hash = `#/instrument/${card.dataset.id}`;
       });
     }
@@ -747,16 +1050,23 @@
             <h2>${it.name}</h2>
             <span class="overline">${it.nameEn}</span>
             <p>${it.tagline}</p>
+            <div class="detail-actions">
+              <button class="favorite-btn favorite-btn--detail" type="button" data-fav-id="${it.id}"
+                      aria-label="${it.name} 즐겨찾기" aria-pressed="false">☆</button>
+              <button class="action-btn" type="button" data-share-id="${it.id}" aria-label="${it.name} 공유">↗</button>
+            </div>
           </div>
           <div id="sections-root"></div>
         </section>`;
 
       renderSections(it);
+      syncFavoriteButtons();
     }
 
     function renderSections(it) {
       const root = document.getElementById("sections-root");
       const esc = (s) => String(s);
+      const noteItems = (it.notes || []).filter((note) => noteSrc(note));
       const desc = `
         <section class="sec" id="sec-desc">
           <h3 class="h2">${it.name} 소개</h3>
@@ -823,6 +1133,21 @@
               </div>`).join("")}
           </div>
         </section>` : "";
+      const audio = AudioEngine.hasContent(it) ? `
+        <section class="sec audio-panel" id="sec-audio">
+          <h3 class="h2">${it.name} 소리 들어보기</h3>
+          <p class="caption">실제 수업 음원 또는 음계 샘플이 등록되면 이곳에서 바로 재생됩니다.</p>
+          <div class="audio-panel__controls">
+            ${it.sampleAudio ? `<button class="audio-btn" type="button" data-audio-sample="${it.sampleAudio}">샘플 재생</button>` : ""}
+            <button class="audio-btn audio-btn--ghost" type="button" data-audio-stop>정지</button>
+          </div>
+          ${noteItems.length ? `<div class="note-grid">
+            ${noteItems.map((note, index) => {
+              const label = typeof note === "object" ? note.label || note.note || `음 ${index + 1}` : String(note);
+              return `<button class="note-btn" type="button" data-note-index="${index}">${esc(label)}</button>`;
+            }).join("")}
+          </div>` : ""}
+        </section>` : "";
       const faq = it.faq.length ? `
         <section class="sec faq" id="sec-faq">
           <h3 class="h2">자주 묻는 질문</h3>
@@ -839,6 +1164,7 @@
         ["sec-instructor", "강사", true],
         ["sec-info", "수강료", true],
         ["sec-gallery", "갤러리", it.gallery.length > 0],
+        ["sec-audio", "소리", AudioEngine.hasContent(it)],
         ["sec-faq", "FAQ", it.faq.length > 0]
       ].filter((tab) => tab[2]);
       const tabs = tabDefs.map((tab, i) => `
@@ -850,7 +1176,8 @@
 
       root.innerHTML = `
         <div class="tabs" role="tablist">${tabs}</div>
-        ${desc}${recommend}${curriculum}${instructor}${info}${gallery}${faq}${ctaHtml}`;
+        ${desc}${recommend}${curriculum}${instructor}${info}${gallery}${audio}${faq}${ctaHtml}`;
+      AudioEngine.preload([it.sampleAudio, ...noteItems.map((note) => noteSrc(note))]);
 
       root.querySelector(".tabs").addEventListener("click", (e) => {
         const tab = e.target.closest(".tab");
@@ -859,6 +1186,22 @@
         tab.classList.add("is-active");
         const target = document.getElementById(tab.dataset.target);
         if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      root.querySelector(".audio-panel")?.addEventListener("click", async (e) => {
+        const sample = e.target.closest("[data-audio-sample]");
+        const noteButton = e.target.closest("[data-note-index]");
+        const stopButton = e.target.closest("[data-audio-stop]");
+        if (stopButton) {
+          AudioEngine.stopAll();
+          haptic("LIGHT");
+        } else if (sample) {
+          await AudioEngine.play(sample.dataset.audioSample);
+          haptic("LIGHT");
+        } else if (noteButton) {
+          await AudioEngine.play(noteSrc(noteItems[Number(noteButton.dataset.noteIndex)]));
+          haptic("LIGHT");
+        }
       });
     }
 
@@ -918,6 +1261,23 @@
       animateView();
     }
 
+    view.addEventListener("click", (e) => {
+      const favorite = e.target.closest("[data-fav-id]");
+      const share = e.target.closest("[data-share-id]");
+
+      if (favorite) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleFavorite(favorite.dataset.favId);
+        return;
+      }
+
+      if (share) {
+        const it = getInstrument(share.dataset.shareId);
+        if (it) shareInstrument(it);
+      }
+    });
+
     backBtn.addEventListener("click", () => {
       if (history.length > 1) history.back();
       else location.hash = "#/";
@@ -925,6 +1285,10 @@
 
     window.addEventListener("hashchange", router);
     window.addEventListener("DOMContentLoaded", () => {
+      notifyUpdaterReady();
+      setupNativeBridge();
+      armAudioUnlock();
+      registerServiceWorker();
       renderFooter();
       if (!location.hash) location.replace("#/");
       router();
