@@ -1,4 +1,5 @@
 /// <reference types="@capacitor/splash-screen" />
+/// <reference types="@capacitor/local-notifications" />
 /// <reference types="@capgo/capacitor-updater" />
 
 import type { CapacitorConfig } from '@capacitor/cli';
@@ -26,6 +27,11 @@ const config: CapacitorConfig = {
       showSpinner: false,
       splashFullScreen: true,
       splashImmersive: true
+    },
+    LocalNotifications: {
+      smallIcon: 'ic_stat_lime',
+      iconColor: '#A8D08D',
+      presentationOptions: ['badge', 'sound', 'banner', 'list']
     },
     CapacitorUpdater: {
       // OTA rule for Lime Music: changes limited to www/ can be live-updated.

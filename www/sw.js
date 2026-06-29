@@ -1,4 +1,4 @@
-const CACHE_NAME = "lime-music-academy-v1";
+const CACHE_NAME = "lime-music-academy-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",

@@ -261,8 +261,31 @@
 
     .favorite-btn:active,
     .action-btn:active { transform: scale(.95); }
-    .favorite-btn.is-active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .favorite-btn.is-active,
+    .action-btn.is-active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .favorite-btn--card { position: absolute; top: 8px; right: 8px; width: 38px; height: 38px; min-height: 38px; font-size: 18px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      z-index: 50;
+      width: min(340px, calc(100% - 32px));
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      border-radius: var(--r-full);
+      background: rgba(22,22,19,.92);
+      color: var(--text-on-dark);
+      font-size: var(--fs-body-sm);
+      font-weight: 700;
+      text-align: center;
+      transform: translateX(-50%);
+      box-shadow: var(--shadow-3);
+    }
+
+    .toast[hidden] { display: none; }
     .detail-badge {
       display: inline-block;
       margin-bottom: var(--sp-2);
@@ -522,6 +545,7 @@
     </header>
     <main id="view" role="main" aria-live="polite"></main>
     <footer id="site-footer" class="app-footer"></footer>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </div>
 
   <script>
@@ -760,7 +784,10 @@
     const appRoot = document.getElementById("app");
     const appbarTitle = document.getElementById("appbar-title");
     const backBtn = document.getElementById("back-btn");
+    const toast = document.getElementById("toast");
     const FAVORITES_KEY = "lime:favs";
+    const REMINDERS_KEY = "lime:reminders";
+    let toastTimer = 0;
 
     function capacitorPlugins() {
       return window.Capacitor?.Plugins || {};
@@ -795,6 +822,15 @@
       button.textContent = active ? "★" : "☆";
     }
 
+    function showToast(message) {
+      toast.textContent = message;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.hidden = true;
+      }, 2600);
+    }
+
     function syncFavoriteButtons() {
       document.querySelectorAll("[data-fav-id]").forEach((button) => {
         setFavoriteState(button, isFavorite(button.dataset.favId));
@@ -807,6 +843,121 @@
       writeFavorites(next);
       syncFavoriteButtons();
       haptic(favs.includes(id) ? "LIGHT" : "MEDIUM");
+    }
+
+    function readReminders() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(REMINDERS_KEY) || "{}");
+        if (!parsed || typeof parsed !== "object") return {};
+        const now = Date.now();
+        return Object.fromEntries(Object.entries(parsed).filter(([id, item]) => {
+          return getInstrument(id) && item?.at && new Date(item.at).getTime() > now;
+        }));
+      } catch {
+        return {};
+      }
+    }
+
+    function writeReminders(reminders) {
+      localStorage.setItem(REMINDERS_KEY, JSON.stringify(reminders));
+    }
+
+    function reminderId(id) {
+      return 7100 + Math.max(0, INSTRUMENTS.findIndex((it) => it.id === id));
+    }
+
+    function reminderDate() {
+      const date = new Date();
+      date.setDate(date.getDate() + 1);
+      date.setHours(10, 0, 0, 0);
+      return date;
+    }
+
+    function formatReminderDate(date) {
+      return new Intl.DateTimeFormat("ko-KR", {
+        month: "long",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      }).format(date);
+    }
+
+    function isReminderSet(id) {
+      return Boolean(readReminders()[id]);
+    }
+
+    function setReminderButtonState(button, active) {
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+      button.textContent = active ? "🔔" : "⏰";
+    }
+
+    function syncReminderButtons() {
+      document.querySelectorAll("[data-reminder-id]").forEach((button) => {
+        setReminderButtonState(button, isReminderSet(button.dataset.reminderId));
+      });
+    }
+
+    async function ensureReminderPermission() {
+      const LocalNotifications = capacitorPlugins().LocalNotifications;
+      if (!LocalNotifications?.schedule) return "unavailable";
+      const current = await LocalNotifications.checkPermissions?.();
+      if (current?.display === "granted") return "granted";
+      const requested = await LocalNotifications.requestPermissions?.();
+      return requested?.display === "granted" ? "granted" : "denied";
+    }
+
+    async function scheduleReminder(it) {
+      const LocalNotifications = capacitorPlugins().LocalNotifications;
+      const permission = await ensureReminderPermission();
+      if (permission === "unavailable") {
+        showToast("네이티브 앱에서 알림을 예약할 수 있어요.");
+        return;
+      }
+      if (permission !== "granted") {
+        showToast("알림 권한이 꺼져 있어요.");
+        return;
+      }
+
+      const at = reminderDate();
+      const id = reminderId(it.id);
+      await LocalNotifications.cancel?.({ notifications: [{ id }] });
+      await LocalNotifications.schedule({
+        notifications: [{
+          id,
+          title: `${it.name} 상담 리마인더`,
+          body: `${ACADEMY.name} ${it.name} 클래스 상담을 떠올려 보세요.`,
+          schedule: { at },
+          smallIcon: "ic_stat_lime",
+          iconColor: "#A8D08D",
+          extra: { instrumentId: it.id, url: `#/instrument/${it.id}` }
+        }]
+      });
+
+      const reminders = readReminders();
+      reminders[it.id] = { at: at.toISOString(), title: it.name };
+      writeReminders(reminders);
+      syncReminderButtons();
+      showToast(`${formatReminderDate(at)}에 알려드릴게요.`);
+      haptic("MEDIUM");
+    }
+
+    async function cancelReminder(it) {
+      const LocalNotifications = capacitorPlugins().LocalNotifications;
+      await LocalNotifications?.cancel?.({ notifications: [{ id: reminderId(it.id) }] }).catch(() => {});
+      const reminders = readReminders();
+      delete reminders[it.id];
+      writeReminders(reminders);
+      syncReminderButtons();
+      showToast(`${it.name} 리마인더를 취소했어요.`);
+      haptic("LIGHT");
+    }
+
+    async function toggleReminder(id) {
+      const it = getInstrument(id);
+      if (!it) return;
+      if (isReminderSet(id)) await cancelReminder(it);
+      else await scheduleReminder(it);
     }
 
     async function shareInstrument(it) {
@@ -940,7 +1091,7 @@
     }
 
     function setupNativeBridge() {
-      const { App, StatusBar } = capacitorPlugins();
+      const { App, StatusBar, LocalNotifications } = capacitorPlugins();
       if (App?.addListener) {
         App.addListener("backButton", () => {
           const [route] = parseHash();
@@ -948,6 +1099,11 @@
           else backBtn.click();
         });
       }
+
+      LocalNotifications?.addListener?.("localNotificationActionPerformed", (event) => {
+        const target = event.notification?.extra?.url;
+        if (target) location.hash = target;
+      })?.catch?.(() => {});
 
       StatusBar?.setBackgroundColor?.({ color: "#A8D08D" }).catch(() => {});
       StatusBar?.setStyle?.({ style: "DARK" }).catch(() => {});
@@ -1053,6 +1209,8 @@
             <div class="detail-actions">
               <button class="favorite-btn favorite-btn--detail" type="button" data-fav-id="${it.id}"
                       aria-label="${it.name} 즐겨찾기" aria-pressed="false">☆</button>
+              <button class="action-btn" type="button" data-reminder-id="${it.id}"
+                      aria-label="${it.name} 상담 리마인더" aria-pressed="false">⏰</button>
               <button class="action-btn" type="button" data-share-id="${it.id}" aria-label="${it.name} 공유">↗</button>
             </div>
           </div>
@@ -1061,6 +1219,7 @@
 
       renderSections(it);
       syncFavoriteButtons();
+      syncReminderButtons();
     }
 
     function renderSections(it) {
@@ -1263,12 +1422,20 @@
 
     view.addEventListener("click", (e) => {
       const favorite = e.target.closest("[data-fav-id]");
+      const reminder = e.target.closest("[data-reminder-id]");
       const share = e.target.closest("[data-share-id]");
 
       if (favorite) {
         e.preventDefault();
         e.stopPropagation();
         toggleFavorite(favorite.dataset.favId);
+        return;
+      }
+
+      if (reminder) {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleReminder(reminder.dataset.reminderId);
         return;
       }
 
